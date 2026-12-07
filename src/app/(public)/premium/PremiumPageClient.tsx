@@ -17,12 +17,6 @@ const FEATURES = [
     detail: 'No more 50-section limit. Create as many sections as you want'
   },
   {
-    icon: '🎵',
-    title: '3-5 Music Blocks',
-    description: 'Rich audio experiences',
-    detail: 'Embed multiple music tracks to set the perfect mood'
-  },
-  {
     icon: '🎬',
     title: 'Video Blocks',
     description: 'Premium-only feature',
@@ -55,7 +49,7 @@ const FAQ = [
   },
   {
     question: 'What happens to my content if I cancel?',
-    answer: 'Your sections stay public, but premium features (animated backgrounds, extra music blocks) will be disabled, and your profile shows only your first background image. You\'ll need to reduce storage under 500MB or sections under 50 to continue editing.'
+    answer: 'Your sections stay public, but premium features (animated backgrounds, video blocks) will be disabled, and your profile shows only your first background image. You\'ll need to reduce storage under 500MB or sections under 50 to continue editing.'
   },
   {
     question: 'Do you offer refunds?',
@@ -238,11 +232,6 @@ export default function PremiumPageClient() {
                 <td className="p-4">Sections</td>
                 <td className="text-center p-4 text-gray-400">50</td>
                 <td className="text-center p-4 text-purple-400 font-medium">Unlimited</td>
-              </tr>
-              <tr className="hover:bg-gray-900/30">
-                <td className="p-4">Music Blocks</td>
-                <td className="text-center p-4 text-gray-400">1</td>
-                <td className="text-center p-4 text-purple-400 font-medium">3-5</td>
               </tr>
               <tr className="hover:bg-gray-900/30">
                 <td className="p-4">Video Blocks</td>
