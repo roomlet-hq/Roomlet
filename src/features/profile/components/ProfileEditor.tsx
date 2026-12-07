@@ -1,7 +1,7 @@
 'use client'
 
 import { useRef, useState, useEffect, useCallback } from 'react'
-import { Eye, Edit2, Copy, Check, Upload, X, Heart, EyeOff } from 'lucide-react'
+import { Eye, Edit2, Copy, Check, Upload, X, Heart, EyeOff, Music } from 'lucide-react'
 import Link from 'next/link'
 import { Profile } from '@/shared/lib/types'
 import { useProfile } from '@/features/profile/hooks/useProfile'
@@ -80,6 +80,12 @@ export default function ProfileEditor({ profile, onSaved }: Props) {
   const [bannerUrl, setBannerUrl] = useState(profile.banner_url || '')
   const [bookmarksPublic, setBookmarksPublic] = useState(profile.bookmarks_public || false)
   const [isNSFW, setIsNSFW] = useState(profile.is_nsfw || false)
+  const [musicUrl, setMusicUrl] = useState(profile.music_url || '')
+  const [musicTitle, setMusicTitle] = useState(profile.music_title || '')
+  const [musicArtist, setMusicArtist] = useState(profile.music_artist || '')
+  const [musicCoverUrl, setMusicCoverUrl] = useState(profile.music_cover_url || '')
+  const [uploadingMusic, setUploadingMusic] = useState(false)
+  const [uploadingMusicCover, setUploadingMusicCover] = useState(false)
   const [uploadingAvatar, setUploadingAvatar] = useState(false)
   const [uploadingBanner, setUploadingBanner] = useState(false)
   const [autoSaving, setAutoSaving] = useState(false)
@@ -108,6 +114,10 @@ export default function ProfileEditor({ profile, onSaved }: Props) {
     bannerUrl,
     bookmarksPublic,
     isNSFW,
+    musicUrl,
+    musicTitle,
+    musicArtist,
+    musicCoverUrl,
   })
 
   // Update refs whenever values change
@@ -119,8 +129,12 @@ export default function ProfileEditor({ profile, onSaved }: Props) {
       bannerUrl,
       bookmarksPublic,
       isNSFW,
+      musicUrl,
+      musicTitle,
+      musicArtist,
+      musicCoverUrl,
     }
-  }, [displayName, bio, avatarUrl, bannerUrl, bookmarksPublic, isNSFW])
+  }, [displayName, bio, avatarUrl, bannerUrl, bookmarksPublic, isNSFW, musicUrl, musicTitle, musicArtist, musicCoverUrl])
 
   const { updateProfile, uploadAvatar, uploadBanner, setProfile } = useProfile()
   const { addToast } = useToast()
@@ -151,6 +165,10 @@ export default function ProfileEditor({ profile, onSaved }: Props) {
     setBannerUrl(profile.banner_url || '')
     setBookmarksPublic(profile.bookmarks_public || false)
     setIsNSFW(profile.is_nsfw || false)
+    setMusicUrl(profile.music_url || '')
+    setMusicTitle(profile.music_title || '')
+    setMusicArtist(profile.music_artist || '')
+    setMusicCoverUrl(profile.music_cover_url || '')
   }, [profile])
 
   // Auto-save function - uses refs to get latest values
@@ -168,6 +186,11 @@ export default function ProfileEditor({ profile, onSaved }: Props) {
       banner_url: values.bannerUrl,
       bookmarks_public: values.bookmarksPublic,
       is_nsfw: values.isNSFW,
+      // Empty strings are stored as null so the player stays hidden
+      music_url: values.musicUrl || null,
+      music_title: values.musicTitle.trim() || null,
+      music_artist: values.musicArtist.trim() || null,
+      music_cover_url: values.musicCoverUrl || null,
     })
 
     setAutoSaving(false)
@@ -266,6 +289,64 @@ export default function ProfileEditor({ profile, onSaved }: Props) {
   }
 
 
+
+  const handleMusicUpload = async (file: File) => {
+    if (!file.type.startsWith('audio/')) {
+      setValidationError({ error: 'Please choose an audio file (MP3, WAV, etc.).', fileName: file.name, fileSize: file.size })
+      return
+    }
+    setUploadingMusic(true)
+    try {
+      const { uploadAudioToR2 } = await import('@/shared/lib/r2-upload-client')
+      const url = await uploadAudioToR2(file, profile.id)
+      setMusicUrl(url)
+      // Pre-fill the title from the file name so the player never shows blank
+      if (!musicTitle.trim()) setMusicTitle(file.name.replace(/\.[^.]+$/, ''))
+      triggerAutoSave()
+    } catch (err) {
+      setValidationError({
+        error: err instanceof Error ? err.message : 'Failed to upload audio',
+        fileName: file.name,
+        fileSize: file.size,
+      })
+    } finally {
+      setUploadingMusic(false)
+    }
+  }
+
+  const handleMusicCoverUpload = async (file: File) => {
+    const validation = validateImageFile(file)
+    if (!validation.valid) {
+      setValidationError({ error: validation.error || 'Invalid file', fileName: file.name, fileSize: file.size })
+      return
+    }
+    setUploadingMusicCover(true)
+    try {
+      const { uploadImageToR2 } = await import('@/shared/lib/r2-upload-client')
+      const url = await uploadImageToR2(file, profile.id, 'music-covers')
+      setMusicCoverUrl(url)
+      triggerAutoSave()
+    } catch (err) {
+      setValidationError({
+        error: err instanceof Error ? err.message : 'Failed to upload cover',
+        fileName: file.name,
+        fileSize: file.size,
+      })
+    } finally {
+      setUploadingMusicCover(false)
+    }
+  }
+
+  const pickFile = (accept: string, onFile: (file: File) => void) => {
+    const input = document.createElement('input')
+    input.type = 'file'
+    input.accept = accept
+    input.onchange = () => {
+      const file = input.files?.[0]
+      if (file) onFile(file)
+    }
+    input.click()
+  }
 
   const copyProfileUrl = () => {
     navigator.clipboard.writeText(profileUrl)
@@ -466,6 +547,110 @@ export default function ProfileEditor({ profile, onSaved }: Props) {
                 placeholder="Tell your story..."
               />
               <p className="text-xs text-gray-600 mt-1 text-right">{bio.length}/500</p>
+            </div>
+
+            {/* Profile music: shown at the top of your profile's Home view. Hidden when empty. */}
+            <div>
+              <label className="block text-sm font-medium text-gray-400 mb-1">Music</label>
+              <p className="text-xs text-gray-500 mb-3">
+                Shown at the top of your profile. Leave it empty and no player appears.
+              </p>
+
+              {musicUrl ? (
+                <div className="space-y-3">
+                  <div className="flex items-center gap-3 rounded-lg border border-ink-line p-3">
+                    <div className="h-12 w-12 shrink-0 overflow-hidden rounded bg-gray-800 flex items-center justify-center">
+                      {musicCoverUrl ? (
+                        <img src={sanitizeUrl(musicCoverUrl)} alt="" className="h-full w-full object-cover" />
+                      ) : (
+                        <Music size={18} className="text-gray-500" />
+                      )}
+                    </div>
+                    <audio src={musicUrl} controls preload="none" className="h-8 min-w-0 flex-1" />
+                    <button
+                      type="button"
+                      onClick={() => pickFile('audio/*', handleMusicUpload)}
+                      disabled={uploadingMusic}
+                      className="ui-btn-secondary ui-btn-sm shrink-0"
+                    >
+                      {uploadingMusic ? 'Uploading...' : 'Change'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMusicUrl('')
+                        setMusicTitle('')
+                        setMusicArtist('')
+                        setMusicCoverUrl('')
+                        triggerAutoSave()
+                      }}
+                      className="p-1 text-gray-500 hover:text-red-400 shrink-0"
+                      aria-label="Remove music"
+                      title="Remove music"
+                    >
+                      <X size={16} />
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    <input
+                      type="text"
+                      value={musicTitle}
+                      maxLength={100}
+                      onChange={(e) => {
+                        setMusicTitle(e.target.value)
+                        triggerAutoSave()
+                      }}
+                      className="ui-field py-2.5"
+                      placeholder="Song title"
+                    />
+                    <input
+                      type="text"
+                      value={musicArtist}
+                      maxLength={100}
+                      onChange={(e) => {
+                        setMusicArtist(e.target.value)
+                        triggerAutoSave()
+                      }}
+                      className="ui-field py-2.5"
+                      placeholder="Artist"
+                    />
+                  </div>
+
+                  <div className="flex items-center gap-3">
+                    <button
+                      type="button"
+                      onClick={() => pickFile('image/*', handleMusicCoverUpload)}
+                      disabled={uploadingMusicCover}
+                      className="ui-btn-secondary ui-btn-sm"
+                    >
+                      {uploadingMusicCover ? 'Uploading...' : musicCoverUrl ? 'Change cover' : 'Add cover'}
+                    </button>
+                    {musicCoverUrl && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setMusicCoverUrl('')
+                          triggerAutoSave()
+                        }}
+                        className="text-xs text-gray-500 hover:text-red-400"
+                      >
+                        Remove cover
+                      </button>
+                    )}
+                  </div>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => pickFile('audio/*', handleMusicUpload)}
+                  disabled={uploadingMusic}
+                  className="w-full flex items-center justify-center gap-2 rounded-lg border-2 border-dashed border-gray-700 px-4 py-6 text-sm text-gray-400 transition hover:border-gray-600 hover:text-white disabled:opacity-50"
+                >
+                  <Upload size={18} />
+                  {uploadingMusic ? 'Uploading...' : 'Upload a song (MP3, WAV, etc.)'}
+                </button>
+              )}
             </div>
 
             <ProfileLabelsEditor initialLabels={profile.labels || []} onSaved={onSaved} />

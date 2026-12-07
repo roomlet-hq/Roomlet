@@ -25,7 +25,7 @@ export async function GET(
   }
 
   return NextResponse.json(
-    { profile: data.profile, sections: data.sections, bookmarks: data.bookmarks },
+    { profile: data.profile, sections: data.sections, categories: data.categories, bookmarks: data.bookmarks },
     { headers: { 'Cache-Control': 'public, s-maxage=60, stale-while-revalidate=120' } }
   )
 }

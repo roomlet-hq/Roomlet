@@ -43,8 +43,6 @@ interface Props {
   onMoveSectionUp?: () => void
   onMoveSectionDown?: () => void
   uploadImage: (file: File) => Promise<string | null>
-  isCollapsed?: boolean
-  onToggleCollapse?: () => void
 }
 
 export default function BlockSectionEditor({
@@ -64,13 +62,7 @@ export default function BlockSectionEditor({
   onMoveSectionUp,
   onMoveSectionDown,
   uploadImage,
-  isCollapsed = false,
-  onToggleCollapse,
 }: Props) {
-  // Only use local collapse state if no parent controller provided
-  const [localCollapsed, setLocalCollapsed] = useState(false) // Default expanded when no controller
-  const collapsed = onToggleCollapse ? isCollapsed : localCollapsed
-  
   const [confirmingDelete, setConfirmingDelete] = useState(false)
   const [confirmingBlockDelete, setConfirmingBlockDelete] = useState<string | null>(null)
   const [confirmingImageDelete, setConfirmingImageDelete] = useState<ImageDeleteState | null>(null)
@@ -216,18 +208,6 @@ export default function BlockSectionEditor({
           <span className="text-xs text-gray-500">{edit.blocks.length} blocks</span>
         </div>
 
-        {/* Collapse toggle - always visible, prominent on mobile */}
-        <button
-          onClick={onToggleCollapse ? onToggleCollapse : () => setLocalCollapsed((c) => !c)}
-          className="p-2 sm:p-1.5 text-gray-400 hover:text-white transition shrink-0 order-2 -mr-1 sm:mr-0"
-          title={collapsed ? "Expand section" : "Collapse section"}
-        >
-          <ChevronDown
-            size={20}
-            className={`sm:w-4 sm:h-4 transition-transform duration-200 ${collapsed ? '-rotate-90' : ''}`}
-          />
-        </button>
-
         {/* Status indicators and actions - wrap on mobile */}
         <div className="flex items-center gap-2 sm:gap-3 order-3 w-full sm:w-auto flex-wrap sm:flex-nowrap">
           {edit.visible ? (
@@ -299,7 +279,7 @@ export default function BlockSectionEditor({
         </div>
       </div>
 
-      {!collapsed && (
+      <>
         <div className="p-4 space-y-4 border-t border-ink-line/60">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             <div>
@@ -394,7 +374,7 @@ export default function BlockSectionEditor({
 
           {/* Auto-save indicator - removed Save button, changes auto-save now */}
         </div>
-      )}
+      </>
 
       <BlockPicker
         isOpen={showBlockPicker}

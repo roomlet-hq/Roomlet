@@ -1,6 +1,6 @@
 import { cache } from 'react'
 import { getSupabaseClient, getSupabaseServiceClient } from '@/shared/lib/supabase'
-import { Profile, Section } from '@/shared/lib/types'
+import { Profile, ProfileCategory, Section } from '@/shared/lib/types'
 
 /**
  * Loads a public profile with its public sections (and public bookmarks).
@@ -41,6 +41,21 @@ export const getPublicProfile = cache(async function getProfile(username: string
     .eq('profile_id', profile.id)
     .eq('visible', true)
     .order('position')
+
+  // Owner-named categories. If migration 055 has not run yet this errors and we
+  // fall back to no categories. Only categories that hold a public section are kept.
+  const { data: categoryData } = await supabase
+    .from('profile_categories')
+    .select('*')
+    .eq('profile_id', profile.id)
+    .order('position')
+
+  const usedCategoryIds = new Set(
+    ((sections as Section[]) || []).map((s) => s.profile_category_id).filter(Boolean)
+  )
+  const categories = ((categoryData as ProfileCategory[] | null) || []).filter((c) =>
+    usedCategoryIds.has(c.id)
+  )
 
   // Fetch bookmarks if profile has public bookmarks enabled
   let bookmarks = null
@@ -122,6 +137,7 @@ export const getPublicProfile = cache(async function getProfile(username: string
   return { 
     profile, 
     sections: (sections as Section[]) || [],
+    categories,
     bookmarks: bookmarks || []
   }
 })

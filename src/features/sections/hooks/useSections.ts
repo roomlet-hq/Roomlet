@@ -421,6 +421,40 @@ export function useSections(profileId: string | undefined) {
     [supabase, addToast]
   )
 
+  /**
+   * Move a section into a category (or back to the top level with null) straight
+   * from the dashboard list. Optimistic, like visibility. Only the category column
+   * is written, so unsaved block edits are never touched.
+   */
+  const setSectionCategory = useCallback(
+    async (id: string, categoryId: string | null): Promise<boolean> => {
+      const previous = sectionsRef.current.find((s) => s.id === id)?.profile_category_id ?? null
+      const apply = (value: string | null) => {
+        setSections((prev) => {
+          const next = prev.map((s) => (s.id === id ? { ...s, profile_category_id: value } : s))
+          sectionsRef.current = next
+          return next
+        })
+      }
+
+      apply(categoryId)
+
+      const { error } = await (supabase as any)
+        .from('sections')
+        .update({ profile_category_id: categoryId, updated_at: new Date().toISOString() })
+        .eq('id', id)
+
+      if (error) {
+        apply(previous)
+        addToast('Failed to change category', 'error')
+        console.error('[useSections] Category error:', error)
+        return false
+      }
+      return true
+    },
+    [supabase, addToast]
+  )
+
   const uploadGalleryImage = useCallback(
     async (file: File, sectionId: string) => {
       try {
@@ -479,6 +513,7 @@ export function useSections(profileId: string | undefined) {
     deleteSection,
     reorderSections,
     setSectionVisibility,
+    setSectionCategory,
     uploadGalleryImage,
   }
 }

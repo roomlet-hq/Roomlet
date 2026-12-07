@@ -10,7 +10,7 @@
 
 import { useRef, useState, useEffect } from 'react'
 import { Section } from '@/shared/lib/types'
-import { Lock, ShieldAlert, Heart, Home } from 'lucide-react'
+import { Lock, ShieldAlert, Heart, Home, Folder } from 'lucide-react'
 
 interface ProfileTab {
   id: string
@@ -19,6 +19,7 @@ interface ProfileTab {
   isNSFW?: boolean
   isBookmarksTab?: boolean
   isHomeTab?: boolean
+  isCategoryTab?: boolean
   bookmarks?: any[]
 }
 
@@ -102,6 +103,9 @@ export default function ProfileTabs({ tabs, activeTab, onTabChange }: Props) {
             >
               {tab.isHomeTab && (
                 <Home size={14} aria-hidden="true" className={isActive ? 'text-white' : ''} />
+              )}
+              {tab.isCategoryTab && (
+                <Folder size={14} aria-hidden="true" className={isActive ? 'text-white' : ''} />
               )}
               {tab.isBookmarksTab && (
                 <Heart size={14} className={isActive ? 'text-red-500 fill-current' : ''} />

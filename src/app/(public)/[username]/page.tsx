@@ -124,7 +124,7 @@ export default async function PublicProfilePage({ params }: PageProps) {
     notFound()
   }
 
-  const { profile, sections, bookmarks } = data
+  const { profile, sections, categories, bookmarks } = data
   const name = profile.display_name || profile.username
   const profileUrl = `${SITE_URL}/${profile.username}`
   const isAdult = !!profile.is_nsfw
@@ -188,7 +188,7 @@ export default async function PublicProfilePage({ params }: PageProps) {
           }}
         />
       ) : (
-        <ProfileCard profile={profile} sections={sections} bookmarks={bookmarks} />
+        <ProfileCard profile={profile} sections={sections} categories={categories} bookmarks={bookmarks} />
       )}
     </>
   )

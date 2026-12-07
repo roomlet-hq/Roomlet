@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { EyeOff, User } from 'lucide-react'
-import type { Profile, Section } from '@/shared/lib/types'
+import type { Profile, ProfileCategory, Section } from '@/shared/lib/types'
 import { sanitizeUrl } from '@/shared/lib/sanitize'
 import {
   enableNSFW,
@@ -28,6 +28,7 @@ export interface NSFWProfileIdentity {
 interface LoadedContent {
   profile: Profile
   sections: Section[]
+  categories?: ProfileCategory[]
   bookmarks: any[]
 }
 
@@ -86,6 +87,7 @@ export default function NSFWProfileGate({ identity }: { identity: NSFWProfileIde
       <ProfileCard
         profile={content.profile}
         sections={content.sections}
+        categories={content.categories}
         bookmarks={content.bookmarks}
       />
     )

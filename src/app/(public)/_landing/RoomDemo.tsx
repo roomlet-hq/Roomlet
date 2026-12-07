@@ -25,7 +25,7 @@ type DemoRoom = {
 
 const INITIAL_ROOMS: DemoRoom[] = [
   { id: 'about', title: 'About me', items: 5, isPublic: true, colors: ['#2a3558', '#8ea2c9'] },
-  { id: 'favs', title: 'My favs', items: 24, isPublic: true, colors: ['#4d3550', '#b08cb4'] },
+  { id: 'stuff', title: 'My stuff', items: 11, isPublic: true, colors: ['#3a3552', '#c9b98e'] },
   { id: 'comics', title: 'My fav comics', items: 8, isPublic: true, colors: ['#24463f', '#79ab9c'] },
   { id: 'projects', title: 'My projects', items: 9, isPublic: true, colors: ['#3b4a2e', '#a3b87a'] },
   { id: 'private', title: 'Private notes', items: 7, isPublic: false, colors: ['#5a3a3a', '#c99a8e'] },

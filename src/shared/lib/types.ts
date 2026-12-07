@@ -41,6 +41,11 @@ export interface Profile {
   // Slideshow: ordered list (max 5). Slide #1 is mirrored into profile_background_url/_type
   profile_background_slides?: BackgroundSlide[]
   profile_background_interval_seconds?: number
+  // Profile music (migration 054). Shown at the top of Home; hidden when music_url is empty.
+  music_url?: string | null
+  music_title?: string | null
+  music_artist?: string | null
+  music_cover_url?: string | null
 }
 
 export interface Section {
@@ -57,6 +62,16 @@ export interface Section {
   is_nsfw?: boolean
   tags?: Tag[]
   admin_notes?: string | null
+  profile_category_id?: string | null // Owner-named category this section sits in (migration 055)
+}
+
+/** An owner-named folder for sections (migration 055). Not the old site-wide categories. */
+export interface ProfileCategory {
+  id: string
+  profile_id: string
+  name: string
+  position: number
+  created_at?: string
 }
 
 export interface Block {

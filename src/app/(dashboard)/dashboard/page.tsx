@@ -5,9 +5,11 @@ import { useRouter } from 'next/navigation'
 import { Plus } from 'lucide-react'
 import { useProfile } from '@/features/profile/hooks/useProfile'
 import { useSections } from '@/features/sections/hooks/useSections'
+import { useCategories } from '@/features/sections/hooks/useCategories'
 import ProfileEditor from '@/features/profile/components/ProfileEditor'
 import ListingChecklist from '@/features/profile/components/ListingChecklist'
 import DashboardRoomList from '@/features/sections/components/DashboardRoomList'
+import CategoryManager from '@/features/sections/components/CategoryManager'
 import StorageQuotaWidget from '@/shared/components/StorageQuotaWidget'
 import SectionLimitWidget from '@/shared/components/SectionLimitWidget'
 
@@ -21,7 +23,10 @@ export default function DashboardPage() {
     addSection,
     reorderSections,
     setSectionVisibility,
+    setSectionCategory,
   } = useSections(profile?.id)
+  const { categories, loadCategories, addCategory, renameCategory, deleteCategory, moveCategory } =
+    useCategories(profile?.id)
   const router = useRouter()
 
   const isAnySaving = useMemo(() => {
@@ -30,7 +35,10 @@ export default function DashboardPage() {
 
   useEffect(() => {
     loadProfile().then((p) => {
-      if (p?.id) loadSections(p.id as string)
+      if (p?.id) {
+        loadSections(p.id as string)
+        loadCategories(p.id as string)
+      }
     })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
@@ -57,6 +65,45 @@ export default function DashboardPage() {
   const handleToggleVisible = async (id: string, visible: boolean) => {
     if (await setSectionVisibility(id, visible)) revalidateProfile()
   }
+
+  const handleSetCategory = async (id: string, categoryId: string | null) => {
+    if (await setSectionCategory(id, categoryId)) revalidateProfile()
+  }
+
+  const handleAddCategory = async (name: string) => {
+    const ok = await addCategory(name)
+    if (ok) revalidateProfile()
+    return ok
+  }
+
+  const handleRenameCategory = async (id: string, name: string) => {
+    const ok = await renameCategory(id, name)
+    if (ok) revalidateProfile()
+    return ok
+  }
+
+  // Sections in a deleted category go back to the top level, so reload them too.
+  const handleDeleteCategory = async (id: string) => {
+    const ok = await deleteCategory(id)
+    if (ok) {
+      if (profile?.id) await loadSections(profile.id as string)
+      revalidateProfile()
+    }
+    return ok
+  }
+
+  const handleMoveCategory = async (index: number, delta: -1 | 1) => {
+    await moveCategory(index, delta)
+    revalidateProfile()
+  }
+
+  const sectionCounts = useMemo(() => {
+    const counts: Record<string, number> = {}
+    for (const s of sections) {
+      if (s.profile_category_id) counts[s.profile_category_id] = (counts[s.profile_category_id] || 0) + 1
+    }
+    return counts
+  }, [sections])
 
   const handleReorder = async (from: number, to: number) => {
     await reorderSections(from, to)
@@ -137,6 +184,17 @@ export default function DashboardPage() {
             </button>
           </div>
 
+          {sections.length > 0 && (
+            <CategoryManager
+              categories={categories}
+              sectionCounts={sectionCounts}
+              onAdd={handleAddCategory}
+              onRename={handleRenameCategory}
+              onDelete={handleDeleteCategory}
+              onMove={handleMoveCategory}
+            />
+          )}
+
           {sections.length === 0 ? (
             <div className="text-center py-16 text-gray-500">
               <p className="mb-2">No sections yet</p>
@@ -147,6 +205,8 @@ export default function DashboardPage() {
               sections={sections}
               onReorder={handleReorder}
               onToggleVisible={handleToggleVisible}
+              categories={categories}
+              onSetCategory={handleSetCategory}
               returnTo="/dashboard"
             />
           )}

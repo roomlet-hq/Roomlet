@@ -96,6 +96,10 @@ export function useProfile() {
       banner_url: string
       bookmarks_public?: boolean
       is_nsfw?: boolean
+      music_url?: string | null
+      music_title?: string | null
+      music_artist?: string | null
+      music_cover_url?: string | null
     }) => {
       if (!profile) {
         addToast('Profile not loaded yet, please try again', 'error')

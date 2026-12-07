@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { KeyboardEvent as ReactKeyboardEvent, PointerEvent as ReactPointerEvent } from 'react'
 import Link from 'next/link'
 import { GripVertical, Pencil, ShieldAlert, Image as ImageIcon } from 'lucide-react'
-import { Section } from '@/shared/lib/types'
+import { ProfileCategory, Section } from '@/shared/lib/types'
 import { countRoomItems, getRoomCover } from '@/shared/lib/profile-listing'
 
 interface Props {
@@ -12,6 +12,9 @@ interface Props {
   /** Persist a move from one index of `sections` to another. */
   onReorder: (fromIndex: number, toIndex: number) => void
   onToggleVisible: (id: string, visible: boolean) => void
+  /** Owner-named categories. The category picker only shows when there is at least one. */
+  categories?: ProfileCategory[]
+  onSetCategory?: (id: string, categoryId: string | null) => void
   /** Where the per-section edit page sends the owner back to. */
   returnTo?: string
 }
@@ -21,7 +24,14 @@ interface Props {
  * per section with a drag handle, cover, title, a public/private switch and an
  * Edit button. Editing itself happens on /dashboard/sections/[id].
  */
-export default function DashboardRoomList({ sections, onReorder, onToggleVisible, returnTo = '/dashboard' }: Props) {
+export default function DashboardRoomList({
+  sections,
+  onReorder,
+  onToggleVisible,
+  categories = [],
+  onSetCategory,
+  returnTo = '/dashboard',
+}: Props) {
   const [draggingId, setDraggingId] = useState<string | null>(null)
   const [dragOrder, setDragOrder] = useState<string[] | null>(null)
   const [announcement, setAnnouncement] = useState('')
@@ -119,7 +129,7 @@ export default function DashboardRoomList({ sections, onReorder, onToggleVisible
             <li
               key={section.id}
               data-room-row={section.id}
-              className={`flex items-center gap-2 rounded-xl border bg-black/50 p-2 pr-3 transition-colors ${
+              className={`flex flex-wrap items-center gap-2 rounded-xl border bg-black/50 p-2 pr-3 transition-colors md:flex-nowrap ${
                 draggingId === section.id ? 'border-accent' : 'border-ink-line'
               }`}
             >
@@ -168,6 +178,22 @@ export default function DashboardRoomList({ sections, onReorder, onToggleVisible
                   </span>
                 </span>
               </Link>
+
+              {categories.length > 0 && onSetCategory && (
+                <select
+                  value={section.profile_category_id && categories.some((c) => c.id === section.profile_category_id) ? section.profile_category_id : ''}
+                  onChange={(event) => onSetCategory(section.id, event.target.value || null)}
+                  aria-label={`Category for ${title}`}
+                  className="order-last ml-9 w-full max-w-xs rounded-lg border border-ink-line bg-black px-2 py-1.5 text-xs text-gray-300 outline-none focus-visible:ring-2 focus-visible:ring-accent md:order-none md:ml-0 md:w-36"
+                >
+                  <option value="">No category</option>
+                  {categories.map((category) => (
+                    <option key={category.id} value={category.id}>
+                      {category.name}
+                    </option>
+                  ))}
+                </select>
+              )}
 
               <button
                 type="button"
