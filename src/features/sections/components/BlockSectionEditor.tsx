@@ -380,7 +380,6 @@ export default function BlockSectionEditor({
         isOpen={showBlockPicker}
         onClose={() => setShowBlockPicker(false)}
         onSelectBlock={addBlock}
-        existingAudioBlocksCount={totalAudioBlocks}
       />
 
       <EmbedCodeDialog

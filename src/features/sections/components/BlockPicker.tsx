@@ -7,7 +7,6 @@ interface Props {
   isOpen: boolean
   onClose: () => void
   onSelectBlock: (type: Block['type']) => void
-  existingAudioBlocksCount: number // Track audio blocks across all sections
 }
 
 const BLOCK_OPTIONS = [
@@ -69,16 +68,10 @@ const BLOCK_OPTIONS = [
   },
 ]
 
-export default function BlockPicker({ isOpen, onClose, onSelectBlock, existingAudioBlocksCount }: Props) {
+export default function BlockPicker({ isOpen, onClose, onSelectBlock }: Props) {
   if (!isOpen) return null
 
   const handleSelect = (type: Block['type']) => {
-    // Prevent adding audio if limit reached
-    if (type === 'audio' && existingAudioBlocksCount >= 1) {
-      alert('You can only have 1 audio block on your profile. Remove the existing audio block to add a new one.')
-      return
-    }
-    
     onSelectBlock(type)
     onClose()
   }
@@ -108,38 +101,23 @@ export default function BlockPicker({ isOpen, onClose, onSelectBlock, existingAu
         <div className="p-6 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 max-h-[60vh] overflow-y-auto">
           {BLOCK_OPTIONS.map((block) => {
             const Icon = block.icon
-            const isAudioDisabled = block.type === 'audio' && existingAudioBlocksCount >= 1
-            
+
             return (
               <button
                 key={block.type}
                 onClick={() => handleSelect(block.type)}
-                disabled={isAudioDisabled}
-                className={`group relative p-4 rounded-lg border bg-gradient-to-br ${block.color} transition-all duration-200 text-left ${
-                  isAudioDisabled
-                    ? 'opacity-50 cursor-not-allowed'
-                    : 'hover:scale-[1.02] hover:brightness-125'
-                }`}
+                className={`group relative p-4 rounded-lg border bg-gradient-to-br ${block.color} transition-all duration-200 text-left hover:scale-[1.02] hover:brightness-125`}
               >
                 <div className="flex items-center gap-3 mb-2">
                   <div className="p-2 rounded-lg bg-black/60 group-hover:bg-black/80 transition">
                     <Icon size={20} className="text-gray-300" />
                   </div>
                   <h4 className="text-base font-medium text-gray-200">{block.label}</h4>
-                  {isAudioDisabled && (
-                    <span className="ml-auto text-[10px] text-red-400 bg-red-950/50 px-2 py-0.5 rounded">
-                      Limit: 1
-                    </span>
-                  )}
                 </div>
 
-                <p className="text-xs text-gray-500 leading-relaxed">
-                  {isAudioDisabled ? 'Only 1 audio block allowed per profile' : block.description}
-                </p>
+                <p className="text-xs text-gray-500 leading-relaxed">{block.description}</p>
 
-                {!isAudioDisabled && (
-                  <div className="absolute inset-0 rounded-lg ring-1 ring-white/0 group-hover:ring-white/10 transition pointer-events-none" />
-                )}
+                <div className="absolute inset-0 rounded-lg ring-1 ring-white/0 group-hover:ring-white/10 transition pointer-events-none" />
               </button>
             )
           })}

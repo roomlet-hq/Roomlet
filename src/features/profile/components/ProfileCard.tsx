@@ -98,7 +98,9 @@ function ProfileCardInner({ profile, sections, categories = [], initialSectionId
   // Categories: the tab bar shows each category as one tab that opens its rooms.
   // Rooms outside any category stay as their own tabs. Needs two or more rooms,
   // and a category only counts when it holds at least one public room.
-  const categoryTabs = (tabs.length >= 2 ? [...categories].sort((a, b) => a.position - b.position) : [])
+  const orderedCategories: ProfileCategory[] =
+    tabs.length >= 2 ? [...categories].sort((a, b) => a.position - b.position) : []
+  const categoryTabs = orderedCategories
     .map((category) => ({
       id: `__cat__${category.id}`,
       title: category.name,
