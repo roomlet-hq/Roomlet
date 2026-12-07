@@ -46,12 +46,6 @@ const FEATURES = [
     description: 'New features first',
     detail: 'Get access to new blocks and features before everyone else'
   },
-  {
-    icon: '💬',
-    title: 'Priority Support',
-    description: 'Get help faster',
-    detail: 'Jump to the front of the support queue'
-  },
 ]
 
 const FAQ = [
@@ -272,11 +266,6 @@ export default function PremiumPageClient() {
               </tr>
               <tr className="hover:bg-gray-900/30">
                 <td className="p-4">Early Access</td>
-                <td className="text-center p-4 text-gray-600">✗</td>
-                <td className="text-center p-4 text-green-400">✓</td>
-              </tr>
-              <tr className="hover:bg-gray-900/30">
-                <td className="p-4">Priority Support</td>
                 <td className="text-center p-4 text-gray-600">✗</td>
                 <td className="text-center p-4 text-green-400">✓</td>
               </tr>

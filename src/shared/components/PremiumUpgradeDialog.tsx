@@ -1,6 +1,6 @@
 'use client'
 
-import { X, Sparkles, Check } from 'lucide-react'
+import { X, Check, HardDrive, Layers, Music, Video, Image as ImageIcon, Crown } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import PremiumBadge from './PremiumBadge'
 
@@ -48,13 +48,12 @@ const TRIGGER_MESSAGES = {
 }
 
 const PREMIUM_FEATURES = [
-  { feature: '10GB Storage', detail: '20x more space' },
-  { feature: 'Unlimited Sections', detail: 'Build endless sections' },
-  { feature: '3-5 Music Blocks', detail: 'Rich audio experiences' },
-  { feature: 'Video Blocks', detail: 'Embed videos with style' },
-  { feature: 'Animated Backgrounds', detail: 'Video, GIF and 5-image slideshows' },
-  { feature: 'Premium Badge', detail: 'Stand out as a curator' },
-  { feature: 'Priority Support', detail: 'Get help faster' },
+  { icon: HardDrive, feature: '10GB Storage', detail: '20x more space' },
+  { icon: Layers, feature: 'Unlimited Sections', detail: 'Build endless sections' },
+  { icon: Music, feature: '3-5 Music Blocks', detail: 'Rich audio experiences' },
+  { icon: Video, feature: 'Video Blocks', detail: 'Embed videos with style' },
+  { icon: ImageIcon, feature: 'Animated Backgrounds', detail: 'Video, GIF and 5-image slideshows' },
+  { icon: Crown, feature: 'Premium Badge', detail: 'Stand out as a curator' },
 ]
 
 export default function PremiumUpgradeDialog({
@@ -76,96 +75,109 @@ export default function PremiumUpgradeDialog({
   return (
     <>
       <div
-        className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 animate-in fade-in duration-200"
+        className="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 animate-in fade-in duration-200"
         onClick={onClose}
       />
 
       <div className="fixed inset-0 z-50 flex items-center justify-center p-4 pointer-events-none">
         <div
-          className="bg-gray-900 border border-gray-800 rounded-xl max-w-2xl w-full shadow-2xl pointer-events-auto animate-in zoom-in-95 duration-200"
+          role="dialog"
+          aria-modal="true"
+          aria-label={message.title}
+          className="relative bg-ink-raised border border-ink-line rounded-2xl max-w-lg w-full max-h-[92vh] overflow-y-auto shadow-2xl pointer-events-auto animate-in zoom-in-95 duration-200"
           onClick={(e) => e.stopPropagation()}
         >
-          <div className="relative p-6 border-b border-gray-800">
-            <div className="flex items-start gap-4">
-              <div className="text-4xl">{message.icon}</div>
-              <div className="flex-1">
-                <div className="flex items-center gap-2 mb-2">
-                  <h2 className="text-2xl font-semibold text-white">
-                    {message.title}
-                  </h2>
-                  <PremiumBadge size="sm" variant="gradient" />
-                </div>
-                <p className="text-gray-400 text-sm leading-relaxed">
-                  {message.description}
-                </p>
-                
-                {currentUsage && (trigger === 'storage' || trigger === 'sections') && (
-                  <div className="mt-3 px-3 py-2 bg-red-500/10 border border-red-500/20 rounded-lg text-sm">
-                    <span className="text-red-400 font-medium">
-                      {trigger === 'storage' && `${currentUsage.used} / ${currentUsage.limit}`}
-                      {trigger === 'sections' && `${currentUsage.used} / ${currentUsage.limit} sections`}
-                    </span>
-                  </div>
-                )}
-              </div>
-            </div>
-
+          {/* Header: soft glow, big icon tile, then the reason the dialog opened */}
+          <div className="relative overflow-hidden px-6 pt-8 pb-6 text-center">
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-0 -top-24 h-56 bg-[radial-gradient(ellipse_at_center,rgba(168,85,247,0.28),transparent_70%)]"
+            />
             <button
               onClick={onClose}
-              className="absolute top-4 right-4 p-2 hover:bg-gray-800 rounded-lg transition text-gray-400 hover:text-white"
+              className="absolute top-3 right-3 p-2 hover:bg-white/10 rounded-lg transition text-gray-400 hover:text-white"
               aria-label="Close dialog"
             >
-              <X size={20} />
+              <X size={18} />
             </button>
+
+            <div className="relative mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl border border-purple-500/30 bg-gradient-to-br from-purple-500/20 to-pink-500/20 text-3xl">
+              {message.icon}
+            </div>
+            <div className="relative flex flex-wrap items-center justify-center gap-2 mb-2">
+              <h2 className="text-xl sm:text-2xl font-semibold text-white">{message.title}</h2>
+              <PremiumBadge size="sm" variant="gradient" />
+            </div>
+            <p className="relative text-gray-400 text-sm leading-relaxed max-w-md mx-auto">
+              {message.description}
+            </p>
+
+            {currentUsage && (trigger === 'storage' || trigger === 'sections') && (
+              <div className="relative mt-4 inline-block px-3 py-1.5 bg-red-500/10 border border-red-500/20 rounded-full text-xs">
+                <span className="text-red-400 font-medium">
+                  {trigger === 'storage' && `${currentUsage.used} / ${currentUsage.limit}`}
+                  {trigger === 'sections' && `${currentUsage.used} / ${currentUsage.limit} sections`}
+                </span>
+              </div>
+            )}
           </div>
 
-          <div className="p-6 border-b border-gray-800">
-            <h3 className="text-lg font-semibold text-white mb-4 flex items-center gap-2">
-              <Sparkles size={20} className="text-purple-400" />
-              Premium Features
-            </h3>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              {PREMIUM_FEATURES.map((item) => (
+          {/* Features */}
+          <div className="px-6 pb-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              {PREMIUM_FEATURES.map(({ icon: Icon, feature, detail }) => (
                 <div
-                  key={item.feature}
-                  className="flex items-start gap-2 text-sm"
+                  key={feature}
+                  className="flex items-center gap-3 rounded-xl border border-ink-line bg-black/40 px-3 py-2.5"
                 >
-                  <Check size={16} className="text-green-400 shrink-0 mt-0.5" />
-                  <div>
-                    <div className="text-white font-medium">{item.feature}</div>
-                    <div className="text-gray-500 text-xs">{item.detail}</div>
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-purple-500/15 text-purple-300">
+                    <Icon size={17} aria-hidden="true" />
+                  </span>
+                  <div className="min-w-0">
+                    <div className="text-sm font-medium text-white truncate">{feature}</div>
+                    <div className="text-xs text-gray-500 leading-snug">{detail}</div>
                   </div>
                 </div>
               ))}
             </div>
           </div>
 
-          <div className="p-6 border-b border-gray-800 bg-gradient-to-br from-purple-500/5 to-pink-500/5">
-            <div className="text-center">
-              <div className="inline-flex items-baseline gap-2 mb-2">
-                <span className="text-5xl font-bold text-white">$5</span>
-                <span className="text-gray-400">/month</span>
+          {/* Pricing */}
+          <div className="px-6 pb-6">
+            <div className="grid grid-cols-2 gap-3">
+              <div className="rounded-xl border border-ink-line bg-black/40 p-4 text-center">
+                <div className="text-xs uppercase tracking-wide text-gray-500 mb-1">Monthly</div>
+                <div className="text-3xl font-bold text-white">
+                  $5<span className="text-sm font-normal text-gray-500">/mo</span>
+                </div>
               </div>
-              <p className="text-gray-400 text-sm">
-                or $48/year (save 20%)
-              </p>
-              <div className="mt-4 inline-flex items-center gap-2 px-3 py-1.5 bg-green-500/10 border border-green-500/20 rounded-full text-xs text-green-400">
-                <Check size={14} />
-                <span>Cancel anytime</span>
+              <div className="relative rounded-xl border border-purple-500/50 bg-gradient-to-br from-purple-500/10 to-pink-500/10 p-4 text-center">
+                <span className="absolute -top-2.5 left-1/2 -translate-x-1/2 rounded-full bg-gradient-to-r from-purple-600 to-pink-600 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white">
+                  Save 20%
+                </span>
+                <div className="text-xs uppercase tracking-wide text-gray-400 mb-1">Yearly</div>
+                <div className="text-3xl font-bold text-white">
+                  $48<span className="text-sm font-normal text-gray-400">/yr</span>
+                </div>
               </div>
             </div>
+            <p className="mt-3 flex items-center justify-center gap-1.5 text-xs text-gray-500">
+              <Check size={13} className="text-green-400" />
+              Cancel anytime
+            </p>
           </div>
 
-          <div className="p-6 flex flex-col sm:flex-row gap-3">
+          {/* Actions */}
+          <div className="px-6 pb-6 flex flex-col-reverse sm:flex-row gap-3">
             <button
               onClick={onClose}
-              className="flex-1 px-6 py-3 bg-gray-800 hover:bg-gray-700 text-white rounded-lg font-medium transition"
+              className="sm:w-auto px-5 py-3 text-gray-400 hover:text-white hover:bg-white/5 rounded-lg font-medium transition"
             >
               Maybe Later
             </button>
             <button
               onClick={handleUpgrade}
-              className="flex-1 px-6 py-3 bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-500 hover:to-pink-500 text-white rounded-lg font-medium transition shadow-lg shadow-purple-500/20"
+              className="flex-1 px-6 py-3 bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-500 hover:to-pink-500 text-white rounded-lg font-semibold transition shadow-lg shadow-purple-500/25"
             >
               Upgrade to Premium
             </button>

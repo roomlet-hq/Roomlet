@@ -270,8 +270,8 @@ export function useSections(profileId: string | undefined) {
   )
 
   const addSection = useCallback(
-    async () => {
-      if (!profileId) return
+    async (): Promise<string | null> => {
+      if (!profileId) return null
 
       // Check section limit before creating
       try {
@@ -284,7 +284,7 @@ export function useSections(profileId: string | undefined) {
         
         if (!result.allowed) {
           addToast(result.error || 'Section limit reached', 'error', 5000)
-          return
+          return null
         }
       } catch (error) {
         console.error('[useSections] Failed to check section limit:', error)
@@ -314,9 +314,11 @@ export function useSections(profileId: string | undefined) {
         
         
         await loadSections(profileId)
-      } else {
-        addToast('Failed to add section', 'error')
+        return (data as { id: string }).id
       }
+
+      addToast('Failed to add section', 'error')
+      return null
     },
     [profileId, supabase, addToast, loadSections]
   )
@@ -385,6 +387,40 @@ export function useSections(profileId: string | undefined) {
     [supabase, addToast, profileId, loadSections]
   )
 
+  /**
+   * Flip a section between public and private straight from the dashboard list.
+   * Optimistic: the switch moves immediately and snaps back if the write fails.
+   * Only the visibility column is written, so it never touches unsaved block edits.
+   */
+  const setSectionVisibility = useCallback(
+    async (id: string, visible: boolean): Promise<boolean> => {
+      const apply = (value: boolean) => {
+        setSections((prev) => {
+          const next = prev.map((s) => (s.id === id ? { ...s, visible: value } : s))
+          sectionsRef.current = next
+          return next
+        })
+        setSectionEdits((prev) => (prev[id] ? { ...prev, [id]: { ...prev[id], visible: value } } : prev))
+      }
+
+      apply(visible)
+
+      const { error } = await supabase
+        .from('sections')
+        .update({ visible, updated_at: new Date().toISOString() })
+        .eq('id', id)
+
+      if (error) {
+        apply(!visible)
+        addToast('Failed to update visibility', 'error')
+        console.error('[useSections] Visibility error:', error)
+        return false
+      }
+      return true
+    },
+    [supabase, addToast]
+  )
+
   const uploadGalleryImage = useCallback(
     async (file: File, sectionId: string) => {
       try {
@@ -442,6 +478,7 @@ export function useSections(profileId: string | undefined) {
     addSection,
     deleteSection,
     reorderSections,
+    setSectionVisibility,
     uploadGalleryImage,
   }
 }

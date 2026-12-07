@@ -24,22 +24,11 @@ type DemoRoom = {
 }
 
 const INITIAL_ROOMS: DemoRoom[] = [
-  { id: 'sketchbook', title: 'Sketchbook 2026', items: 24, isPublic: true, colors: ['#33415e', '#8ea2c9'] },
-  { id: 'ceramics', title: 'Ceramics', items: 11, isPublic: true, colors: ['#5c4a33', '#c8b086'] },
-  {
-    id: 'field',
-    title: 'Field recordings',
-    items: 4,
-    isPublic: true,
-    colors: ['#24463f', '#79ab9c'],
-    tracks: [
-      { name: 'Rain on the studio roof', length: '3:12' },
-      { name: 'Night market, Saigon', length: '5:47' },
-      { name: 'Kiln cooling', length: '2:05' },
-      { name: 'Ferry horn', length: '0:41' },
-    ],
-  },
-  { id: 'comics', title: 'Unfinished comics', items: 9, isPublic: false, colors: ['#4d3550', '#b08cb4'] },
+  { id: 'about', title: 'About me', items: 5, isPublic: true, colors: ['#2a3558', '#8ea2c9'] },
+  { id: 'favs', title: 'My favs', items: 24, isPublic: true, colors: ['#4d3550', '#b08cb4'] },
+  { id: 'comics', title: 'My fav comics', items: 8, isPublic: true, colors: ['#24463f', '#79ab9c'] },
+  { id: 'projects', title: 'My projects', items: 9, isPublic: true, colors: ['#3b4a2e', '#a3b87a'] },
+  { id: 'private', title: 'Private notes', items: 7, isPublic: false, colors: ['#5a3a3a', '#c99a8e'] },
 ]
 
 const TILE_ANGLES = [135, 160, 110, 200, 75, 145]
@@ -170,7 +159,7 @@ export default function RoomDemo({ host }: { host: string }) {
         {/* Address bar and view switch */}
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-ink-line px-4 py-3">
           <span className="truncate text-sm text-gray-500">
-            {host}/<span className="text-gray-300">mira</span>
+            {host}/<span className="text-gray-300">reidormilon</span>
           </span>
           <div role="group" aria-label="View the sample profile as" className="flex rounded-full border border-ink-line p-0.5 text-xs">
             {[
@@ -246,11 +235,11 @@ export default function RoomDemo({ host }: { host: string }) {
                 <div
                   aria-hidden="true"
                   className="h-14 w-14 shrink-0 rounded-full"
-                  style={{ backgroundImage: 'radial-gradient(circle at 30% 30%, #c8b086, #5c4a33 70%)' }}
+                  style={{ backgroundImage: 'radial-gradient(circle at 30% 30%, #c9b98e, #2a3558 70%)' }}
                 />
                 <div className="min-w-0">
-                  <h3 className="truncate text-lg font-semibold text-white">Mira Okafor</h3>
-                  <p className="truncate text-sm text-gray-400">Illustrator. Also pots, sounds and half-finished comics.</p>
+                  <h3 className="truncate text-lg font-semibold text-white">Rei Dormilón</h3>
+                  <p className="truncate text-sm text-gray-400">The sleepy king. Naps, moon photos and lullabies from a very small kingdom.</p>
                 </div>
               </div>
 

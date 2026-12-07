@@ -1,12 +1,13 @@
 'use client'
 
-import { useEffect, useState, useMemo } from 'react'
-import { Plus, AlertCircle, ArrowUp, ArrowDown, LayoutGrid, LayoutList } from 'lucide-react'
+import { useEffect, useMemo } from 'react'
+import { useRouter } from 'next/navigation'
+import { Plus } from 'lucide-react'
 import { useProfile } from '@/features/profile/hooks/useProfile'
 import { useSections } from '@/features/sections/hooks/useSections'
 import ProfileEditor from '@/features/profile/components/ProfileEditor'
 import ListingChecklist from '@/features/profile/components/ListingChecklist'
-import BlockSectionEditor from '@/features/sections/components/BlockSectionEditor'
+import DashboardRoomList from '@/features/sections/components/DashboardRoomList'
 import StorageQuotaWidget from '@/shared/components/StorageQuotaWidget'
 import SectionLimitWidget from '@/shared/components/SectionLimitWidget'
 
@@ -14,32 +15,18 @@ export default function DashboardPage() {
   const { profile, loading, loadProfile } = useProfile()
   const {
     sections,
-    sectionEdits,
     savingSectionId,
     autoSaving,
-    justSaved,
     loadSections,
-    updateSectionEdit,
-    saveSection,
     addSection,
-    deleteSection,
     reorderSections,
-    uploadGalleryImage,
+    setSectionVisibility,
   } = useSections(profile?.id)
-
-  const [sortOrder, setSortOrder] = useState<'newest' | 'oldest'>('newest')
-  const [collapsedSections, setCollapsedSections] = useState<Set<string>>(new Set())
+  const router = useRouter()
 
   const isAnySaving = useMemo(() => {
     return Object.values(autoSaving).some(saving => saving) || savingSectionId !== null
   }, [autoSaving, savingSectionId])
-
-  const totalAudioBlocks = useMemo(() => {
-    return sections.reduce((count, section) => {
-      const audioBlocks = section.blocks.filter(block => block.type === 'audio')
-      return count + audioBlocks.length
-    }, 0)
-  }, [sections])
 
   useEffect(() => {
     loadProfile().then((p) => {
@@ -52,26 +39,34 @@ export default function DashboardPage() {
     if (profile?.id) loadSections(profile.id as string)
   }
 
-  const toggleSectionCollapse = (sectionId: string) => {
-    setCollapsedSections(prev => {
-      const next = new Set(prev)
-      if (next.has(sectionId)) {
-        next.delete(sectionId)
-      } else {
-        next.add(sectionId)
-      }
-      return next
-    })
+  // Changes made from the list are saved straight away; refresh the cached public profile.
+  const revalidateProfile = async () => {
+    if (!profile) return
+    try {
+      await fetch('/api/revalidate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ username: profile.username }),
+      })
+    } catch {
+      // best-effort: the public profile still refreshes on its own shortly
+    }
   }
 
-  const sortedSections = useMemo(() => {
-    return sortOrder === 'newest' 
-      ? [...sections].reverse() 
-      : sections
-  }, [sections, sortOrder])
+  const handleToggleVisible = async (id: string, visible: boolean) => {
+    if (await setSectionVisibility(id, visible)) revalidateProfile()
+  }
 
-  const scrollToTop = () => {
-    window.scrollTo({ top: 0, behavior: 'smooth' })
+  const handleReorder = async (from: number, to: number) => {
+    await reorderSections(from, to)
+    revalidateProfile()
+  }
+
+  // A new section starts empty and private, so go straight to its edit page.
+  const handleAddSection = async () => {
+    const id = await addSection()
+    if (id) router.push(`/dashboard/sections/${id}?from=${encodeURIComponent('/dashboard')}`)
   }
 
   if (loading) {
@@ -126,59 +121,20 @@ export default function DashboardPage() {
         </div>
 
         <div className="ui-card p-6 sm:p-8 mt-6">
-          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-8">
-            <h3 className="text-2xl font-serif">Sections</h3>
-            
-            {sections.length > 0 && (
-              <div className="flex items-center gap-2 flex-wrap">
-                <button
-                  onClick={() => setSortOrder(prev => prev === 'newest' ? 'oldest' : 'newest')}
-                  className="ui-btn-secondary ui-btn-sm"
-                  title={sortOrder === 'newest' ? 'Showing newest first' : 'Showing oldest first'}
-                >
-                  {sortOrder === 'newest' ? <ArrowDown size={14} /> : <ArrowUp size={14} />}
-                  {sortOrder === 'newest' ? 'Newest First' : 'Oldest First'}
-                </button>
+          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
+            <div>
+              <h3 className="text-2xl font-serif">Sections</h3>
+              {sections.length > 0 && (
+                <p className="mt-1 text-sm text-gray-500">
+                  Drag to reorder. Tap Edit to change a section&apos;s content.
+                </p>
+              )}
+            </div>
 
-                {sections.length > 1 && (
-                  <button
-                    onClick={() => {
-                      // Toggle between all expanded and all collapsed
-                      if (collapsedSections.size === sections.length) {
-                        // Currently all collapsed, expand all
-                        setCollapsedSections(new Set())
-                      } else {
-                        // Some or all expanded, collapse all
-                        setCollapsedSections(new Set(sections.map(s => s.id)))
-                      }
-                    }}
-                    className="ui-btn-secondary ui-btn-sm"
-                    title={collapsedSections.size === sections.length ? 'Expand all sections' : 'Collapse all sections'}
-                  >
-                    {collapsedSections.size === sections.length ? <LayoutList size={14} /> : <LayoutGrid size={14} />}
-                    {collapsedSections.size === sections.length ? 'Expand All' : 'Collapse All'}
-                  </button>
-                )}
-
-                <button
-                  onClick={() => addSection()}
-                  className="ui-btn-primary"
-                >
-                  <Plus size={16} />
-                  Add Section
-                </button>
-              </div>
-            )}
-
-            {sections.length === 0 && (
-              <button
-                onClick={() => addSection()}
-                className="ui-btn-primary"
-              >
-                <Plus size={16} />
-                Add Section
-              </button>
-            )}
+            <button onClick={handleAddSection} className="ui-btn-primary">
+              <Plus size={16} />
+              Add Section
+            </button>
           </div>
 
           {sections.length === 0 ? (
@@ -187,55 +143,12 @@ export default function DashboardPage() {
               <p className="text-sm text-gray-600">Add a section to begin</p>
             </div>
           ) : (
-            <>
-              <div className="space-y-3">
-                {sortedSections.map((section) => {
-                  const edit = sectionEdits[section.id]
-                  if (!edit) return null
-                  
-                  // Find the actual index in the original sections array (for reordering)
-                  const originalIndex = sections.findIndex(s => s.id === section.id)
-                  const isCollapsed = collapsedSections.has(section.id)
-                  
-                  return (
-                    <BlockSectionEditor
-                      key={section.id}
-                      section={section}
-                      edit={edit}
-                      isSaving={savingSectionId === section.id}
-                      isAutoSaving={autoSaving[section.id] || false}
-                      justSaved={justSaved[section.id] || false}
-                      sectionIndex={originalIndex}
-                      totalSections={sections.length}
-                      totalAudioBlocks={totalAudioBlocks}
-                      profileId={profile.id}
-                      username={profile.username}
-                      onUpdate={(updater, options) => updateSectionEdit(section.id, updater, options)}
-                      onSave={() => saveSection(section.id, { showToast: true })}
-                      onDelete={() => deleteSection(section.id)}
-                      onMoveSectionUp={() => reorderSections(originalIndex, originalIndex - 1)}
-                      onMoveSectionDown={() => reorderSections(originalIndex, originalIndex + 1)}
-                      uploadImage={(file) => uploadGalleryImage(file, section.id)}
-                      isCollapsed={isCollapsed}
-                      onToggleCollapse={() => toggleSectionCollapse(section.id)}
-                    />
-                  )
-                })}
-              </div>
-
-              {/* Scroll to top button - shows when there are many sections */}
-              {sections.length >= 3 && (
-                <div className="mt-6 flex justify-center">
-                  <button
-                    onClick={scrollToTop}
-                    className="ui-btn-secondary"
-                  >
-                    <ArrowUp size={16} />
-                    Back to Top
-                  </button>
-                </div>
-              )}
-            </>
+            <DashboardRoomList
+              sections={sections}
+              onReorder={handleReorder}
+              onToggleVisible={handleToggleVisible}
+              returnTo="/dashboard"
+            />
           )}
         </div>
       </div>

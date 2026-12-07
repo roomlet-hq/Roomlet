@@ -80,6 +80,8 @@ function EditSectionInner() {
         : `/${profile.username}`
       : '/dashboard'
 
+  const backLabel = backHref === '/dashboard' ? 'Back to dashboard' : 'Back to profile'
+
   // Revalidate the cached public profile so it shows the edits right away
   const revalidateProfile = async () => {
     if (!profile) return
@@ -166,7 +168,7 @@ function EditSectionInner() {
             className="inline-flex items-center gap-2 text-sm text-gray-400 hover:text-white transition"
           >
             <ArrowLeft size={16} />
-            Back to profile
+            {backLabel}
           </button>
 
           <button
