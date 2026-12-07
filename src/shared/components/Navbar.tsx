@@ -8,6 +8,7 @@ import { LogOut, Menu, X, User, Settings, FileText, ChevronDown, EyeOff, Eye, He
 import { useRouter, usePathname } from 'next/navigation'
 import { useToast } from './Toast'
 import { useNSFWPreferences } from '@/shared/lib/nsfw-preferences'
+import AgeVerificationModal from './AgeVerificationModal'
 
 export default function Navbar() {
   const [user, setUser] = useState<any>(null)
@@ -20,14 +21,29 @@ export default function Navbar() {
   const router = useRouter()
   const pathname = usePathname()
   const { addToast } = useToast()
-  const { enabled: nsfwEnabled, enable, disable } = useNSFWPreferences()
-  
+  // isEnabled = switched on AND age confirmed. Listing pages use the same rule, so the
+  // label here always matches what the visitor actually sees.
+  const { isEnabled: nsfwEnabled, ageVerified, enable, disable, verifyAge } = useNSFWPreferences()
+  const [showAgeGate, setShowAgeGate] = useState(false)
+
   const toggleNSFW = () => {
     if (nsfwEnabled) {
       disable()
-    } else {
+      addToast('NSFW content hidden', 'success', 2000)
+    } else if (ageVerified) {
       enable()
+      addToast('NSFW content visible', 'success', 2000)
+    } else {
+      // First time: confirm age before turning NSFW on
+      setShowAgeGate(true)
     }
+  }
+
+  const handleAgeConfirm = () => {
+    verifyAge()
+    enable()
+    setShowAgeGate(false)
+    addToast('NSFW content visible', 'success', 2000)
   }
 
   useEffect(() => {
@@ -111,6 +127,7 @@ export default function Navbar() {
   }
 
   return (
+    <>
     <nav className="bg-black border-b border-gray-800 sticky top-0 z-40">
       <div className="max-w-6xl mx-auto px-6 py-4 flex justify-between items-center">
         <Link href="/" className="flex items-center gap-2 text-3xl font-handwriting text-white hover:text-gray-300 transition duration-200">
@@ -209,14 +226,7 @@ export default function Navbar() {
                     
                     {/* NSFW Toggle */}
                     <button
-                      onClick={() => {
-                        toggleNSFW()
-                        addToast(
-                          nsfwEnabled ? 'NSFW content hidden' : 'NSFW content visible',
-                          'success',
-                          2000
-                        )
-                      }}
+                      onClick={toggleNSFW}
                       className="w-full flex items-center gap-2 px-4 py-3 text-gray-300 hover:bg-gray-800 hover:text-white transition text-sm"
                     >
                       {nsfwEnabled ? <Eye size={16} /> : <EyeOff size={16} />}
@@ -343,14 +353,7 @@ export default function Navbar() {
                 
                 {/* NSFW Toggle (Mobile Only) */}
                 <button
-                  onClick={() => {
-                    toggleNSFW()
-                    addToast(
-                      nsfwEnabled ? 'NSFW content hidden' : 'NSFW content visible',
-                      'success',
-                      2000
-                    )
-                  }}
+                  onClick={toggleNSFW}
                   className="w-full flex items-center gap-2 px-4 py-3 text-gray-300 hover:bg-gray-800 hover:text-white transition text-sm"
                 >
                   {nsfwEnabled ? <Eye size={16} /> : <EyeOff size={16} />}
@@ -388,5 +391,11 @@ export default function Navbar() {
         </div>
       )}
     </nav>
+    <AgeVerificationModal
+      isOpen={showAgeGate}
+      onConfirm={handleAgeConfirm}
+      onCancel={() => setShowAgeGate(false)}
+    />
+    </>
   )
 }
