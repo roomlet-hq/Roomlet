@@ -3,8 +3,9 @@
 import { useEffect, useRef, useState } from 'react'
 import type { KeyboardEvent as ReactKeyboardEvent, PointerEvent as ReactPointerEvent } from 'react'
 import Link from 'next/link'
-import { GripVertical, Pencil, ShieldAlert, Image as ImageIcon } from 'lucide-react'
+import { GripVertical, Pencil, Share2, ShieldAlert, Image as ImageIcon } from 'lucide-react'
 import { ProfileCategory, Section } from '@/shared/lib/types'
+import EmbedCodeDialog from '@/shared/components/EmbedCodeDialog'
 import { countRoomItems, getRoomCover } from '@/shared/lib/profile-listing'
 
 interface Props {
@@ -33,6 +34,7 @@ export default function DashboardRoomList({
   returnTo = '/dashboard',
 }: Props) {
   const [draggingId, setDraggingId] = useState<string | null>(null)
+  const [shareSection, setShareSection] = useState<Section | null>(null)
   const [dragOrder, setDragOrder] = useState<string[] | null>(null)
   const [announcement, setAnnouncement] = useState('')
 
@@ -145,6 +147,16 @@ export default function DashboardRoomList({
                 <GripVertical size={16} aria-hidden="true" />
               </button>
 
+              <button
+                type="button"
+                onClick={() => setShareSection(section)}
+                className="ui-btn-secondary ui-btn-sm shrink-0"
+                aria-label={`Share ${title}`}
+                title="Share or embed"
+              >
+                <Share2 size={14} aria-hidden="true" />
+              </button>
+
               <Link
                 href={`/dashboard/sections/${section.id}?from=${encodeURIComponent(returnTo)}`}
                 className="flex min-w-0 flex-1 items-center gap-3 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-accent"
@@ -230,6 +242,14 @@ export default function DashboardRoomList({
           )
         })}
       </ol>
+
+      <EmbedCodeDialog
+        isOpen={!!shareSection}
+        onClose={() => setShareSection(null)}
+        sectionId={shareSection?.id ?? ''}
+        sectionTitle={shareSection?.title || 'Untitled'}
+        isPublic={shareSection?.visible ?? true}
+      />
 
       <p role="status" aria-live="polite" className="sr-only">
         {announcement}

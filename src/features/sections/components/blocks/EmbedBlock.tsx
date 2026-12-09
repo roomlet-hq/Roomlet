@@ -3,6 +3,7 @@
 import { Block } from '@/shared/lib/types'
 import { useState } from 'react'
 import { AlertCircle, ExternalLink } from 'lucide-react'
+import { extractIframeSrc } from '@/shared/lib/embed-parser'
 
 interface Props {
   block: Block
@@ -80,64 +81,58 @@ export default function EmbedBlock({ block, isEditing = false, onChange }: Props
   )
 }
 
+const SANDBOX_FREE = ['youtube', 'spotify', 'vimeo', 'twitter', 'soundcloud', 'codepen', 'roomlet']
+
+function safeHttps(u?: string | null) {
+  try { return u && new URL(u).protocol === 'https:' ? u : null } catch { return null }
+}
+
 function EmbedPreview({
   embedUrl,
   embedHtml,
   aspectRatio,
   height,
   embedType,
-  onError,
 }: {
   embedUrl?: string
   embedHtml?: string
   aspectRatio: string
   height: number
   embedType?: string
-  onError: () => void
+  onError?: () => void
 }) {
-  // Use custom HTML if provided
-  if (embedHtml) {
-    return (
-      <div
-        className="w-full"
-        style={{ height: aspectRatio === 'auto' ? `${height}px` : 'auto' }}
-        dangerouslySetInnerHTML={{ __html: embedHtml }}
-      />
-    )
-  }
+  // Custom HTML is never injected as markup: only its https iframe src is used.
+  const src = safeHttps(embedHtml ? extractIframeSrc(embedHtml) : embedUrl)
 
-  // Use URL for iframe
-  if (embedUrl) {
-    const aspectRatioStyle = aspectRatio !== 'auto' ? `aspect-[${aspectRatio.replace('/', '-')}]` : ''
-
+  if (!src) {
     return (
-      <div className={aspectRatioStyle || ''} style={aspectRatio === 'auto' ? { height: `${height}px` } : {}}>
-        <iframe
-          src={embedUrl}
-          className="w-full h-full border-0"
-          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-          allowFullScreen
-          loading="lazy"
-          onError={onError}
-          sandbox={
-            embedType === 'youtube' ||
-            embedType === 'spotify' ||
-            embedType === 'vimeo' ||
-            embedType === 'twitter' ||
-            embedType === 'soundcloud' ||
-            embedType === 'codepen' ||
-            embedType === 'roomlet'
-              ? undefined
-              : 'allow-scripts allow-same-origin allow-popups allow-forms'
-          }
-        />
+      <div className="bg-gray-900 p-8 text-center text-gray-500 min-h-[200px] flex items-center justify-center">
+        <p className="text-sm">{embedUrl || embedHtml ? 'Embeds need a secure https link' : 'No embed configured'}</p>
       </div>
     )
   }
 
+  const ratio = aspectRatio.includes('/') ? aspectRatio.replace('/', ' / ') : '16 / 9'
+  const box = aspectRatio === 'auto' ? { height: `${height}px` } : { aspectRatio: ratio }
+
   return (
-    <div className="bg-gray-900 p-8 text-center text-gray-500 min-h-[200px] flex items-center justify-center">
-      <p className="text-sm">No embed configured</p>
+    <div>
+      <div style={box}>
+        <iframe
+          src={src}
+          title="Embedded content"
+          className="w-full h-full border-0"
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+          allowFullScreen
+          loading="lazy"
+          referrerPolicy="strict-origin-when-cross-origin"
+          sandbox={SANDBOX_FREE.includes(embedType || '') && !embedHtml ? undefined : 'allow-scripts allow-same-origin allow-popups allow-forms'}
+        />
+      </div>
+      {/* Sites that forbid framing cannot be detected from the page, so the link is always offered. */}
+      <a href={src} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 px-3 py-2 text-xs text-gray-400 hover:text-white">
+        Not loading? Open in a new tab <ExternalLink className="w-3 h-3" aria-hidden="true" />
+      </a>
     </div>
   )
 }
