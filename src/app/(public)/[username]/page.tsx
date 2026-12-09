@@ -5,6 +5,7 @@ import { notFound, permanentRedirect } from 'next/navigation'
 import { getPublicProfile as getProfile } from '@/shared/lib/public-profile'
 import { resolveRenamedUsername } from '@/shared/lib/username-redirect'
 import type { Metadata } from 'next'
+import { getSupabaseServerClient } from '@/shared/lib/supabase-server'
 import { SITE_URL } from '@/shared/lib/site-url'
 
 // ISR: revalidate every 30 seconds. On-demand revalidation is triggered
@@ -129,6 +130,9 @@ export default async function PublicProfilePage({ params }: PageProps) {
   const profileUrl = `${SITE_URL}/${profile.username}`
   const isAdult = !!profile.is_nsfw
   const links = collectLinks(sections, isAdult)
+  const { data: verifiedRows } = await ((await getSupabaseServerClient()) as any)
+    .from('verified_links').select('url').eq('user_id', (profile as any).user_id)
+  const verified: string[] = (verifiedRows || []).map((r: any) => r.url)
   const topics = isAdult ? [] : sections.map((s) => s.title).filter(Boolean).slice(0, 8)
   // Labels describe the person, so they lead; room titles fill the rest.
 
@@ -154,7 +158,7 @@ export default async function PublicProfilePage({ params }: PageProps) {
         image: isAdult ? undefined : profile.avatar_url || undefined,
         url: profileUrl,
         knowsAbout: [...(profile.labels || []), ...topics].length ? [...(profile.labels || []), ...topics].slice(0, 12) : undefined,
-        sameAs: links.length ? links : undefined,
+        sameAs: verified.length ? verified : undefined,
         interactionStatistic: undefined,
       },
     },
@@ -171,6 +175,7 @@ export default async function PublicProfilePage({ params }: PageProps) {
 
   return (
     <>
+      {verified.map((url) => <link key={url} rel="me" href={url} />)}
       <script
         type="application/ld+json"
         // Escape "<" so user-supplied text can never close the script tag.

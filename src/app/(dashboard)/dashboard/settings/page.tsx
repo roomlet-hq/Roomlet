@@ -6,6 +6,7 @@ import { ArrowLeft } from 'lucide-react'
 import { useProfile } from '@/features/profile/hooks/useProfile'
 import { getSupabaseBrowserClient } from '@/shared/lib/supabase-browser'
 import { useToast } from '@/shared/components/Toast'
+import VerifiedLinksSection from '@/features/account/components/VerifiedLinksSection'
 import EmailSection from '@/features/account/components/EmailSection'
 import UsernameSection from '@/features/account/components/UsernameSection'
 import PasswordSection from '@/features/account/components/PasswordSection'
@@ -52,6 +53,8 @@ export default function AccountSettingsPage() {
         </div>
 
         <EmailSection currentEmail={email} pendingEmail={pendingEmail} onRequested={setPendingEmail} />
+
+        <VerifiedLinksSection />
 
         <UsernameSection
           username={profile.username}

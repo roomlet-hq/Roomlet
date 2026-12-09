@@ -122,14 +122,12 @@ function generateObjectKey(folder: string, fileName: string, contentType: string
  * Falls back to R2.dev public URL for development.
  */
 export function getPublicUrl(key: string): string {
-  if (PUBLIC_R2_DOMAIN) {
-    // Custom domain (e.g., https://assets.yourdomain.com/path/to/file.jpg)
-    return `${PUBLIC_R2_DOMAIN}/${key}`
-  } else {
-    // R2.dev public URL (bucket must have public access enabled)
-    const accountId = process.env.R2_ACCOUNT_ID
-    return `https://${BUCKET_NAME}.${accountId}.r2.dev/${key}`
+  if (!PUBLIC_R2_DOMAIN) {
+    // There is no safe fallback: the public r2.dev hostname cannot be derived
+    // from the bucket or account ID, so guessing would save broken image URLs.
+    throw new Error('NEXT_PUBLIC_R2_DOMAIN is not set for this deployment')
   }
+  return `${PUBLIC_R2_DOMAIN.replace(/\/+$/, '')}/${key}`
 }
 
 /**
