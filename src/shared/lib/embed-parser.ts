@@ -9,6 +9,7 @@ export interface EmbedResult {
   originalUrl: string
   title?: string
   aspectRatio?: string
+  height?: number
   isTrusted: boolean
 }
 
@@ -55,13 +56,18 @@ export function parseEmbedUrl(url: string, siteOrigin?: string): EmbedResult | n
     }
 
     if (hostname === 'open.spotify.com') {
-      const spotifyEmbed = url.replace('/track/', '/embed/track/').replace('/playlist/', '/embed/playlist/').replace('/album/', '/embed/album/')
-      return {
-        type: 'spotify',
-        embedUrl: spotifyEmbed,
-        originalUrl: url,
-        aspectRatio: '16/9',
-        isTrusted: true,
+      // Accepts normal, locale-prefixed (/intl-xx/) and already-embedded links, so
+      // running Auto-detect twice can never stack /embed/ segments.
+      const m = parsedUrl.pathname.match(/\/(track|album|playlist|artist|episode|show)\/([A-Za-z0-9]+)/)
+      if (m) {
+        return {
+          type: 'spotify',
+          embedUrl: `https://open.spotify.com/embed/${m[1]}/${m[2]}`,
+          originalUrl: url,
+          aspectRatio: 'auto',
+          height: m[1] === 'track' || m[1] === 'episode' ? 152 : 352,
+          isTrusted: true,
+        }
       }
     }
 

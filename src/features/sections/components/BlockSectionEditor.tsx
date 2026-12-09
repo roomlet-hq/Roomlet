@@ -781,6 +781,7 @@ function BlockEditor({
                         embedUrl: result.embedUrl,
                         embedType: result.type,
                         aspectRatio: result.aspectRatio as any || '16/9',
+                        height: result.height ?? block.content.height,
                       }
                     })
                     addToast(`Detected ${result.type} embed`, 'success')

@@ -114,6 +114,9 @@ const nextConfig = {
               "object-src 'none'",
               "base-uri 'self'",
               "form-action 'self'",
+              // Without frame-src the browser falls back to default-src 'self' and blocks every
+              // embed block. https: only; embeds are further sandboxed in EmbedBlock.
+              "frame-src https:",
               "frame-ancestors 'self'",
               "upgrade-insecure-requests",
             ].join('; '),
